@@ -1,0 +1,30 @@
+{
+  "name": "ktulchu/yii2-temporal-analytics",
+  "description": "Historical daily state analytics for Yii2 and PostgreSQL",
+  "type": "library",
+  "require": {
+    "php": ">=7.4",
+    "ext-pdo": "*",
+    "ext-pdo_pgsql": "*",
+    "yiisoft/yii2": "^2.0.49"
+  },
+  "autoload": {
+    "psr-4": {
+      "NPlus1\\TemporalAnalytics\\": "src/"
+    }
+  },
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://asset-packagist.org"
+    }
+  ],
+  "config": {
+    "allow-plugins": {
+      "yiisoft/yii2-composer": true
+    }
+  },
+  "scripts": {
+    "test": "php tests/integration.php"
+  }
+}
