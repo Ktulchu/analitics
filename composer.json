@@ -3,7 +3,7 @@
   "description": "Historical daily state analytics for Yii2 and PostgreSQL",
   "type": "library",
   "require": {
-    "php": ">=7.4",
+    "php": "^8.0",
     "ext-pdo": "*",
     "ext-pdo_pgsql": "*",
     "yiisoft/yii2": "^2.0.49"

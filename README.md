@@ -13,7 +13,10 @@ plain PHP array, independent of Chart.js and UI.
 
 ## Requirements
 
-PHP 7.4+, Yii2 2.0.49+, PostgreSQL, pdo_pgsql.
+PHP 8.x (8.0 or later), Yii2 2.0.49+, PostgreSQL, pdo_pgsql.
+PHP 7.x is not supported. Use an upstream-supported PHP release in production;
+compatibility with older PHP 8.x releases does not imply security support.
+The CI matrix exercises PHP 8.0 through 8.5 against PostgreSQL 16.
 Composer consumers must configure Yii2's asset dependencies (e.g. Asset
 Packagist at the root project level). The package is not published to Packagist.
 
