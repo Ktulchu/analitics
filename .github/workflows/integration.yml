@@ -1,0 +1,44 @@
+name: Yii2 PostgreSQL integration
+on:
+  push:
+    branches:
+      - feature/yii2-temporal-analytics-v01
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: analytics_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d analytics_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_PG_DSN: "pgsql:host=127.0.0.1;port=5432;dbname=analytics_test"
+      TEST_PG_USER: postgres
+      TEST_PG_PASSWORD: test_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql
+          tools: composer:v2
+          coverage: none
+      - name: Validate PHP syntax
+        run: find src examples tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: Integration checks
+        run: composer test
