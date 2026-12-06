@@ -1,33 +1,43 @@
-# Single-indicator composition experiment
-
-This branch is a prototype, not a release. Existing subject/source API remains intact.
+# Declarative historical analytics prototype
 
 ```php
-$source = new \NPlus1\TemporalAnalytics\DataSource(
-    Yii::$app->db,
-    new \NPlus1\TemporalAnalytics\Example\ExclusiveContracts()
-);
-$data = $source->getData(
-    new \NPlus1\TemporalAnalytics\AnalyticsContext('2026-01-01', '2026-01-31')
-);
+$source = new \NPlus1\TemporalAnalytics\DataSource([
+    'title' => 'Exclusive contracts',
+    'table' => 'example_contracts',
+    'fields' => [
+        'itemId' => 't.id',
+        'lineId' => '1',
+        'date_start' => 't.started_on',
+        'date_end' => 't.ended_on',
+    ],
+    'where' => ['t.kind' => 'exclusive'],
+    'lines' => [1 => 'Exclusive contracts'], // optional; preserves empty series
+]);
+$data = $source->getData('2026-01-01', '2026-01-31');
 ```
 
-The example requires a host table example_contracts (id, started_on DATE,
-ended_on DATE nullable, kind). Include the example class manually or copy
-it to the application's autoloaded namespace.
+Default connection: Yii::$app->db. Optional second constructor argument
+overrides it. Configuration is trusted server-side code, not HTTP input.
+Fields are SQL expressions, where uses native Yii2 conditions.
+The history contract is itemId, lineId, date_start, date_end.
 
-One indicator describes one metric through getTitle() and getHistory().
-The history query projects itemId, date_start and date_end. The facade
-adds a constant lineId in an outer query, preserving the indicator's
-projection, grouping and UNION structure. The existing aggregation is reused.
-The output remains labels and series with one series. Multiple indicators
-are calculated by separate instances.
+AbstractDataSource -> DataSource -> optional application subclass.
+Override getHistoryQuery(), getLines(), getDateRangeQuery(), or buildQuery()
+for custom behavior. No additional runtime filters or joins are implemented.
+The previous subject/source API remains for comparison.
 
-Generic filters and additional grouping are intentionally undecided.
-Nonempty context filters are rejected rather than silently ignored.
-Host authorization and domain conditions remain the indicator's responsibility.
-No SQL performance optimization is attempted.
+Original CRM comparison: preserve date/line grid, LEFT JOIN, inclusive
+interval bounds and COUNT(DISTINCT itemId). NULL end is open-ended.
+For exact original daily behavior use DATE expressions for both bounds,
+including the original coalesce to current_date if desired.
+For minute/hour use timestamps. Prototype samples at bucket start
+(date_trunc), not overlap or end-of-bucket counts. This is a provisional
+choice pending owner confirmation. Inputs are interpreted as UTC;
+configure PostgreSQL session timezone consistently for timestamptz.
+Optional lines map supplies names and retains zero-only series;
+otherwise distinct IDs are discovered from history (extra query).
+No chart-specific formatting. Output labels/series follows previous PR.
 
-Next: validate the new facade on real PostgreSQL, including CTEs, UNION,
-overlapping intervals, empty history and zero-fill; compare performance
-with the existing API. Do not merge or publish before owner approval.
+Pending: real PostgreSQL integration tests, original query parity,
+DateStyle/timezone checks, empty history, multiple lines, CTE/UNION,
+minute/hour/month/quarter boundaries and performance. No release or merge.
