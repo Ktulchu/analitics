@@ -62,7 +62,16 @@ final class AnalyticsEngine
             }
         }
 
-        $lines = $source->getLines($context, $this->db);
+        return $this->calculate(
+            $source->getLines($context, $this->db),
+            fn(): Query => $source->getHistoryQuery($context, $this->db),
+            $context
+        );
+    }
+
+    /** @param callable(): Query $historyProvider */
+    public function calculate(array $lines, callable $historyProvider, AnalyticsContext $context): array
+    {
         $labels = $context->getDates();
         $series = [];
         foreach ($lines as $id => $label) {
@@ -80,7 +89,7 @@ final class AnalyticsEngine
             return ['labels' => $labels, 'series' => []];
         }
 
-        $history = $source->getHistoryQuery($context, $this->db);
+        $history = $historyProvider();
         $query = $this->buildQuery($history, array_keys($series), $context);
         foreach ($query->all($this->db) as $row) {
             $id = $row['lineId'];
