@@ -1,6 +1,6 @@
 {
   "name": "ktulchu/yii2-temporal-analytics",
-  "description": "Historical daily state analytics for Yii2 and PostgreSQL",
+  "description": "Declarative historical state analytics for Yii2 and PostgreSQL",
   "type": "library",
   "license": "MIT",
   "require": {

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/yii2-temporal-analytics-v01
+      - release/1.1
   pull_request:
     branches: [main]
 permissions:
@@ -43,7 +44,15 @@ jobs:
           coverage: none
       - name: Validate PHP syntax
         run: find src examples tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Validate Composer metadata
+        run: composer validate --strict --no-check-lock
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
       - name: Integration checks
         run: composer test
+      - name: Run documented examples
+        run: |
+          php examples/declarative/basic.php
+          php examples/declarative/multiple-series.php
+          php examples/declarative/status-history.php
+          php examples/declarative/alternate-connection.php
