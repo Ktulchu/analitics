@@ -57,6 +57,9 @@ with the source title, including for empty history, using one SQL query.
 Other expressions trigger a separate distinct-ID query over the filtered
 history. Discovery sorts by the database ID value and excludes null IDs.
 An empty result from discovery returns the time axis and an empty series list.
+For nonliteral IDs, the aggregate also uses a zero-row query to inspect the
+history column types. The grid binds a typed array of IDs and preserves
+native integer comparisons when the history and configured IDs allow it.
 
 ## Custom history query
 

@@ -65,6 +65,22 @@ check(1, count($logger->getProfiling(['yii\db\Command::query'])) - $queryCount,
     'Constant integer line uses one SQL query');
 $db->createCommand('RESET DateStyle')->execute();
 
+$text = $config;
+$text['fields']['lineId'] = new Expression(
+    "CASE t.line_id WHEN 2 THEN :quoted_line WHEN 10 THEN '01' END",
+    [':quoted_line' => 'a,"\\{}']
+);
+$text['lines'] = [1 => 'Different from 01', '01' => 'Padded', 'a,"\\{}' => 'Quoted'];
+check([[0], [1], [1]], array_column((new DataSource($text))->getData('2024-02-29', '2024-02-29')['series'], 'data'),
+    'Text IDs keep their representation and special characters');
+$wide = $config + ['lines' => [10 => 'Primary', '2147483648' => 'Outside int4']];
+check([[1], [0]], array_column((new DataSource($wide))->getData('2024-02-29', '2024-02-29')['series'], 'data'),
+    'An integer series outside the history type range stays zero-filled');
+$wide['fields']['lineId'] = 't.line_id::bigint + 2147483648';
+$wide['lines'] = ['2147483658' => 'Bigint'];
+check([[1]], array_column((new DataSource($wide))->getData('2024-02-29', '2024-02-29')['series'], 'data'),
+    'Native bigint IDs remain exact');
+
 $db->createCommand('CREATE TEMP TABLE example_changes (id int, item_id int, active bool, changed_at timestamptz)')->execute();
 $db->createCommand()->batchInsert('example_changes', ['id', 'item_id', 'active', 'changed_at'], [
     [1, 1, true, '2024-03-31 00:30:00+00'],
@@ -103,6 +119,24 @@ $db->createCommand("SET TIME ZONE 'Europe/Berlin'")->execute();
 check($minutes, $timeline->getData($from, $to, 'minute'), 'UTC instants across a session DST transition');
 check([[0, 1], [0, 1]], array_column($timeline->getData($from, $to, 'hour')['series'], 'data'),
     'UTC hour snapshots are independent of session timezone');
+$constantInstant = new DataSource([
+    'title' => 'UTC starts',
+    'table' => 'example_changes',
+    'fields' => [
+        'itemId' => 't.item_id',
+        'lineId' => '1',
+        'date_start' => 't.changed_at',
+        'date_end' => 'NULL::timestamptz',
+    ],
+]);
+check([[0, 1]], array_column($constantInstant->getData($from, $to, 'hour')['series'], 'data'),
+    'The one-query path also uses UTC for timestamp with time zone');
+$mixedBounds = $config;
+$mixedBounds['fields']['date_start'] = "t.started_on::timestamp + interval '1 microsecond'";
+$mixedBounds['fields']['date_end'] = "t.ended_on::timestamp AT TIME ZONE 'UTC'";
+$mixedBounds['lines'] = [10 => 'Primary'];
+check([[0, 1, 1]], array_column((new DataSource($mixedBounds))->getData('2024-02-28', '2024-03-01')['series'], 'data'),
+    'Mixed timestamp types preserve sub-second interval bounds and UTC daily snapshots');
 $db->createCommand('RESET TIME ZONE')->execute();
 
 $months = $source->getData('2024-01-31 23:59', '2024-03-01 01:10', 'month');
