@@ -191,18 +191,18 @@ Cap the requested range and series count in the host. A dense grid can produce m
 
 ## Performance
 
-PostgreSQL 17.12, 40,000 synthetic intervals, `work_mem = 4 MB`. Each figure is the median of 12 interleaved runs after warm-up using the same fixtures, query bounds and line IDs. Timings for configured series include any required type lookup.
+PostgreSQL 17.12, 40,000 synthetic historical intervals, `work_mem = 4 MB`. Median of 12 interleaved runs after warm-up. Timings include required type lookup and, in the corresponding column, automatic series discovery.
 
-| Scenario | JIT | Original SQL, ms | Before tuning, ms | v1.1.0, ms | v1.1.0 with discovery, ms |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 31 days, four series | ON | 136.21 | 352.93 | 137.19 | 141.09 |
-| 31 days, four series | OFF | 143.30 | 218.70 | 144.47 | 145.34 |
-| 31 days, constant series | ON | 163.47 | 236.73 | 83.34 | — |
-| 31 days, constant series | OFF | 89.05 | 153.38 | 87.14 | — |
-| 120 days, four series | ON | 508.57 | 807.24 | 494.31 | 500.38 |
-| 120 days, four series | OFF | 475.80 | 762.03 | 485.39 | 481.87 |
+| Scenario | JIT | Configured series, ms | Automatic series discovery, ms |
+| --- | --- | ---: | ---: |
+| 31 days, four series | ON | 137.19 | 141.09 |
+| 31 days, four series | OFF | 144.47 | 145.34 |
+| 31 days, constant series | ON | 83.34 | — |
+| 31 days, constant series | OFF | 87.14 | — |
+| 120 days, four series | ON | 494.31 | 500.38 |
+| 120 days, four series | OFF | 485.39 | 481.87 |
 
-The largest measured slowdown against the original was 3.6% with series discovery. The release uses the measured SQL from commit `8331dbc`. The package does not set JIT or `work_mem`.
+The package does not change JIT or `work_mem` settings. Results apply to the stated benchmark conditions.
 
 ## Tests and license
 
