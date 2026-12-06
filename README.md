@@ -1,31 +1,38 @@
-# N+1 Temporal Analytics — Yii2 / PostgreSQL
+# Temporal Analytics for Yii2 and PostgreSQL
 
-Experimental v0.1 extraction of the original daily historical analytics module.
-The original CRM-specific source remains in the main branch. This branch is a
-standalone Composer library, not a Yii controller or ready-made dashboard.
-
-## Purpose
-
-Count distinct entities belonging to a series/category on each historical day.
-Uses PostgreSQL CTEs, generate_series, a date × category grid and a left join
-against historical intervals. Missing values are zero-filled. The result is a
-plain PHP array, independent of Chart.js and UI.
+Version 0.1.0 counts distinct entities in each series on each historical day.
+It uses PostgreSQL CTEs and `generate_series` to join a date × series grid
+to historical intervals. The result is a plain PHP array with zeroes for
+date/series combinations without matching entities.
 
 ## Requirements
 
-PHP 8.x (8.0 or later), Yii2 2.0.49+, PostgreSQL, pdo_pgsql.
-PHP 7.x is not supported. Use an upstream-supported PHP release in production;
-compatibility with older PHP 8.x releases does not imply security support.
-The CI matrix exercises PHP 8.0 through 8.5 against PostgreSQL 16.
-Composer consumers must configure Yii2's asset dependencies (e.g. Asset
-Packagist at the root project level). The package is not published to Packagist.
+PHP 8.x with PDO and `pdo_pgsql`, Yii2 2.0.49 or later in the 2.x series,
+and PostgreSQL. CI runs PHP 8.0–8.5 against PostgreSQL 16.
+
+## Installation
+
+Run these commands from the root of your Yii2 application. The repository and
+plugin settings are root Composer settings. Reuse them if already configured.
+
+```sh
+composer config repositories.asset-packagist composer https://asset-packagist.org
+composer config allow-plugins.yiisoft/yii2-composer true
+composer config repositories.temporal-analytics git https://github.com/Ktulchu/analitics.git
+composer require ktulchu/yii2-temporal-analytics:dev-feature/yii2-temporal-analytics-v01
+```
+
+The version constraint selects the v0.1.0 development branch while a version
+tag is pending. Commit the application's `composer.lock` to pin the revision.
 
 ## Integration
 
-Implement AnalyticsSubjectInterface (subject ID, title, named report sources
-and supported filters), and DataSourceInterface (title, line ID-to-label
-map, history query). See the synthetic examples/OrderSubject.php and
-examples/OrderStatusSource.php. Examples are not part of production autoloading.
+Configure `Yii::$app->db` with a PostgreSQL DSN and your application's database
+credentials. Implement the two interfaces in your application's namespace.
+The synthetic [OrderSubject](examples/OrderSubject.php) and
+[OrderStatusSource](examples/OrderStatusSource.php) can be copied into the
+application and adapted. The example uses the tables and rows defined in
+[the PostgreSQL integration test](tests/integration.php).
 
     $analytics = new \NPlus1\TemporalAnalytics\AnalyticsEngine(
         Yii::$app->db,
@@ -55,7 +62,17 @@ Result:
 
 ### Historical query contract
 
-The source returns a yii\db\Query using four exact output column names:
+- `AnalyticsEngine` registers subjects, selects a source, validates filter
+  names, runs the aggregation on the supplied connection and returns the array.
+- `AnalyticsContext` holds inclusive `YYYY-MM-DD` dates and filter values.
+  Invalid dates and reversed ranges raise `InvalidArgumentException`.
+- `AnalyticsSubjectInterface` supplies a unique subject ID, a title, named
+  report sources and supported filter IDs with display labels.
+- `DataSourceInterface` supplies a title, a series ID-to-label map and a history
+  query. Series follow the map's insertion order, IDs are returned as strings,
+  and each integer count aligns with the corresponding date in `labels`.
+
+The source returns a `yii\db\Query` with these output columns.
 
 | Column | Meaning |
 | --- | --- |
@@ -64,25 +81,26 @@ The source returns a yii\db\Query using four exact output column names:
 | date_start | Inclusive start date (PostgreSQL date) |
 | date_end | Inclusive end date (PostgreSQL date), NULL means open-ended |
 
-Each source applies domain filters and authorization constraints itself.
-The engine rejects undeclared filter names; it does not automatically implement
-filter semantics or access control. Use parameterized queries. Never trust raw
-HTTP parameters or allow callers to select arbitrary SQL identifiers. Prefix
-:__ta_ and CTE names ta_dates, ta_lines and ta_history are reserved for the
-engine. Use a consistent business timezone when converting timestamps to dates.
+Each source validates filter values and applies domain filters and access
+restrictions to its data. Bind values through Yii's query builder and use
+application-owned SQL identifiers. The `:__ta_` parameter prefix and CTE names
+`ta_dates`, `ta_lines` and `ta_history` are reserved for the engine. Use a
+consistent business timezone when converting timestamps to dates.
 
 Overlapping intervals for the same item and series do not double count;
 an item can count in multiple series on one day if the source emits overlapping
-intervals across series. The included event-history example uses LEAD and an
-inclusive end of next_date - 1 for end-of-day state; it deliberately avoids
-the double-count-on-transition-day behavior of the original inclusive intervals.
+intervals across series. The event-history example uses `LEAD` and an inclusive
+end of `next_date - 1` so only the last state of an item counts on each day.
 
-No automatic schema creation or migrations. The host supplies its own database,
-domain tables, history, authorization and filters. Only daily distinct counts
-are implemented in v0.1, not arbitrary sums, averages or SQL dialects.
-Cap requested date ranges and category counts at the application boundary:
-the dense grid grows as dates × categories. Use a transaction/snapshot at
-the caller if line discovery and query execution must see the same data.
+### v0.1.0 scope
+
+The host supplies the database schema, history, authorization, filters and
+any visualization. The supported aggregation is daily distinct entity count
+on PostgreSQL. Cap ranges and series counts in the application. The dense
+grid grows as dates × series, and long intervals can produce millions of
+intermediate matches before deduplication. Use a transaction with repeatable
+read isolation when dynamic series discovery and the aggregation must share
+the same snapshot.
 
 ## Testing
 

@@ -64,7 +64,6 @@ final class AnalyticsEngine
 
         $lines = $source->getLines($context, $this->db);
         $labels = $context->getDates();
-        $dateIndex = array_flip($labels);
         $series = [];
         foreach ($lines as $id => $label) {
             if ((string) $id === '' || !is_string($label)) {
@@ -85,7 +84,7 @@ final class AnalyticsEngine
         $query = $this->buildQuery($history, array_keys($series), $context);
         foreach ($query->all($this->db) as $row) {
             $id = $row['lineId'];
-            $series[$id]['data'][$dateIndex[$row['d']]] = (int) $row['ct'];
+            $series[$id]['data'][(int) $row['day_index']] = (int) $row['ct'];
         }
 
         return ['labels' => $labels, 'series' => array_values($series)];
@@ -123,7 +122,7 @@ final class AnalyticsEngine
             ->withQuery($lines, 'ta_lines')
             ->withQuery($history, 'ta_history')
             ->select([
-                'd' => 'd.d',
+                'day_index' => new Expression('d.d - CAST(:__ta_origin AS date)'),
                 'lineId' => 'l.lineId',
                 'ct' => new Expression('count(distinct h."itemId")'),
             ])
@@ -135,6 +134,7 @@ final class AnalyticsEngine
                 'AND (h.date_end IS NULL OR d.d <= h.date_end)'
             )
             ->groupBy(['d.d', 'l.lineId'])
-            ->orderBy(['d.d' => SORT_ASC, 'l.lineId' => SORT_ASC]);
+            ->orderBy(['d.d' => SORT_ASC, 'l.lineId' => SORT_ASC])
+            ->addParams([':__ta_origin' => $context->getDateFrom()]);
     }
 }

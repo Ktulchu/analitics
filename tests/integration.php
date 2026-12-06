@@ -70,6 +70,20 @@ try {
     $unfiltered = $engine->build('orders','status',new AnalyticsContext('2026-12-01','2026-12-03'));
     check([1,1,1], $unfiltered['series'][1]['data'], 'Unfiltered open interval');
 
+    $db->createCommand("SET DateStyle TO 'SQL, DMY'")->execute();
+    check($result, $engine->build('orders', 'status', $context), 'Result is independent of PostgreSQL DateStyle');
+    $db->createCommand("SET DateStyle TO 'ISO, MDY'")->execute();
+
+    $noMatches = new AnalyticsContext('2026-12-02', '2026-12-02', ['departmentId' => 99]);
+    check([
+        'labels' => ['2026-12-02'],
+        'series' => [
+            ['id' => 'new', 'label' => 'New', 'data' => [0]],
+            ['id' => 'paid', 'label' => 'Paid', 'data' => [0]],
+            ['id' => 'closed', 'label' => 'Closed', 'data' => [0]],
+        ],
+    ], $engine->build('orders', 'status', $noMatches), 'Single date and zero matches after filtering');
+
     $engine->register(new class implements AnalyticsSubjectInterface {
         public function getId(): string { return 'fixture'; }
         public function getTitle(): string { return 'Fixture'; }
@@ -85,8 +99,11 @@ try {
                         return (new Query())->select(['itemId','lineId','date_start','date_end'])
                             ->from(new Expression(
                                 "(VALUES (1,'7',date '2026-12-01',date '2026-12-02')," .
-                                "(1,'7',date '2026-12-01',date '2026-12-02')," .
-                                "(2,'a''b',date '2026-12-02',NULL::date)) " .
+                                "(1,'7',date '2026-12-02',date '2026-12-03')," .
+                                "(1,'7',date '2026-12-02',date '2026-12-03')," .
+                                "(1,'a''b',date '2026-12-02',NULL::date)," .
+                                "(2,'a''b',date '2026-12-03',NULL::date)," .
+                                "(2,'unlisted',date '2026-12-01',NULL::date)) " .
                                 'AS x("itemId","lineId",date_start,date_end)'
                             ));
                     }
@@ -103,12 +120,18 @@ try {
     });
     $plain = new AnalyticsContext('2026-12-01','2026-12-03');
     check([
-        ['id'=>'7','label'=>'Seven','data'=>[1,1,0]],
-        ['id'=>"a'b",'label'=>'Quoted','data'=>[0,1,1]],
+        ['id'=>'7','label'=>'Seven','data'=>[1,1,1]],
+        ['id'=>"a'b",'label'=>'Quoted','data'=>[0,1,2]],
         ['id'=>'missing','label'=>'Missing','data'=>[0,0,0]],
-    ], $engine->build('fixture','distinct',$plain)['series'], 'Distinct, bound string IDs, inclusive end');
+    ], $engine->build('fixture','distinct',$plain)['series'], 'Inclusive overlap, distinct per series, bound IDs and unlisted lines');
     check(['labels'=>$plain->getDates(),'series'=>[]], $engine->build('fixture','empty',$plain), 'Empty lines');
+    $leapDay = new AnalyticsContext('2024-02-29', '2024-03-01', ['departmentId' => 1]);
+    $leapResult = $engine->build('orders', 'status', $leapDay);
+    check(['2024-02-29', '2024-03-01'], $leapResult['labels'], 'Leap day and month boundary');
+    check([0, 0], $leapResult['series'][0]['data'], 'SQL calendar includes the leap day');
     rejects(fn() => new AnalyticsContext('2026-02-30','2026-03-01'));
+    rejects(fn() => new AnalyticsContext("2026-12-01\0", '2026-12-03'));
+    rejects(fn() => new AnalyticsContext('0000-12-01', '2026-12-03'));
     rejects(fn() => new AnalyticsContext('2026-12-03','2026-12-01'));
     rejects(fn() => $engine->build('missing','status',$plain));
     rejects(fn() => $engine->build('orders','missing',$plain));

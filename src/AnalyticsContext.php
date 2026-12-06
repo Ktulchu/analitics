@@ -26,6 +26,9 @@ final class AnalyticsContext
 
     private static function parseDate(string $value): DateTimeImmutable
     {
+        if (!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $value)) {
+            throw new InvalidArgumentException('Expected a valid YYYY-MM-DD date.');
+        }
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
         if ($date === false || $date->format('Y-m-d') !== $value || (int) $date->format('Y') < 1) {
             throw new InvalidArgumentException('Expected a valid YYYY-MM-DD date.');
