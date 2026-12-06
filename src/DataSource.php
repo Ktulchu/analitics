@@ -51,6 +51,13 @@ class DataSource extends AbstractDataSource
         if (isset($this->config['lines'])) {
             return $this->config['lines'];
         }
+        $line = $history->select['lineId'] ?? null;
+        if ($line instanceof Expression && empty($history->union)) {
+            $literal = $line->expression;
+            if ($literal === (string) (int) $literal) {
+                return [$literal => $this->getTitle()];
+            }
+        }
         $ids = (new Query())->select(['lineId' => 'h.lineId'])->distinct()
             ->from(['h' => $history])->where(['not', ['h.lineId' => null]])
             ->orderBy(['h.lineId' => SORT_ASC])->column($this->db);

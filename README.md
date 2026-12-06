@@ -27,6 +27,9 @@ tag is pending. Commit the application's `composer.lock` to pin the revision.
 
 ## Integration
 
+The experimental branch also offers a [declarative DataSource](EXPERIMENT.md)
+with a configuration-only example and a custom history query example.
+
 Configure `Yii::$app->db` with a PostgreSQL DSN and your application's database
 credentials. Implement the two interfaces in your application's namespace.
 The synthetic [OrderSubject](examples/OrderSubject.php) and

@@ -28,6 +28,9 @@ final class DateFilter
 
     private static function parse(string $value): DateTimeImmutable
     {
+        if (!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}(?::[0-9]{2})?)?\z/', $value)) {
+            throw new InvalidArgumentException('Expected ISO date or local timestamp (UTC).');
+        }
         foreach (['Y-m-d', 'Y-m-d H:i:s', 'Y-m-d H:i'] as $format) {
             $date = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
             if ($date !== false && $date->format($format) === $value && (int) $date->format('Y') > 0) {

@@ -139,6 +139,7 @@ try {
     rejects(fn() => $engine->build('orders','status',new AnalyticsContext('2026-12-01','2026-12-03',['departmentId'=>'1'])));
     rejects(fn() => $engine->register(new OrderSubject()));
     echo "PASS: temporal analytics integration checks\n";
+    require __DIR__ . '/declarative.php';
 } finally {
     $db->close();
 }

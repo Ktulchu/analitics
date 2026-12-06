@@ -61,10 +61,17 @@ abstract class AbstractDataSource
             ->from(['d' => 'ta_dates'])
             ->join('CROSS JOIN', ['l' => 'ta_lines'])
             ->leftJoin(['h' => 'ta_history'],
-                'CAST(h."lineId" AS text) = l."lineId" AND d.d >= h.date_start ' .
-                'AND (h.date_end IS NULL OR d.d <= h.date_end)')
+                'CAST(h."lineId" AS text) = l."lineId" AND d.d >= ' . self::utcTimestamp('h.date_start') .
+                ' AND (h.date_end IS NULL OR d.d <= ' . self::utcTimestamp('h.date_end') . ')')
             ->groupBy(['d.d', 'l.lineId'])
             ->orderBy(['d.d' => SORT_ASC, 'l.lineId' => SORT_ASC]);
+    }
+
+    private static function utcTimestamp(string $column): string
+    {
+        // A date or timestamp already represents a UTC wall-clock value.
+        return "CASE WHEN pg_typeof($column) = 'timestamptz'::regtype " .
+            "THEN CAST($column AS timestamptz) AT TIME ZONE 'UTC' ELSE CAST($column AS timestamp) END";
     }
 
     public function getData(string $from, string $to, string $groupBy = 'day'): array
@@ -79,8 +86,12 @@ abstract class AbstractDataSource
 
         $labels = [];
         if ($series === []) {
-            foreach ($this->getDateRangeQuery($period)->all($this->db) as $row) {
-                $labels[] = $this->formatLabel((string) $row['d'], $period);
+            $calendar = (new Query())
+                ->select(['label' => new Expression("to_char(d.d, 'YYYY-MM-DD HH24:MI:SS')")])
+                ->from(['d' => $this->getDateRangeQuery($period)])
+                ->orderBy(['d.d' => SORT_ASC]);
+            foreach ($calendar->column($this->db) as $label) {
+                $labels[] = $this->formatLabel($label, $period);
             }
         } else {
             foreach ($this->buildQuery($history, $lines, $period)->all($this->db) as $row) {
