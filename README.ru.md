@@ -1,5 +1,7 @@
 # Историческая аналитика для Yii2 и PostgreSQL
 
+[![Latest Stable Version](https://poser.pugx.org/ktulchu/yii2-temporal-analytics/v/stable)](https://packagist.org/packages/ktulchu/yii2-temporal-analytics) [![Total Downloads](https://poser.pugx.org/ktulchu/yii2-temporal-analytics/downloads)](https://packagist.org/packages/ktulchu/yii2-temporal-analytics) [![License](https://poser.pugx.org/ktulchu/yii2-temporal-analytics/license)](https://packagist.org/packages/ktulchu/yii2-temporal-analytics) [![CI](https://github.com/Ktulchu/analitics/actions/workflows/integration.yml/badge.svg?branch=release%2F1.1)](https://github.com/Ktulchu/analitics/actions/workflows/integration.yml)
+
 [English documentation](README.md) · [История изменений](CHANGELOG.md)
 
 Пакет строит отчёты по историческим интервалам. Для каждой точки времени он считает, сколько уникальных объектов входило в каждую серию. Так можно сравнивать нагрузку и динамику категорий за прошлые периоды, даже если текущее состояние объектов изменилось. Результат возвращается обычным PHP-массивом для JSON, графиков или выгрузок.
@@ -10,15 +12,19 @@
 - Yii2 ^2.0.49 и Composer 2.
 - PostgreSQL 16 или новее. CI покрывает PostgreSQL 16 и PHP 8.0–8.5. Примеры релиза и замеры производительности также выполнены на PostgreSQL 17.12.
 
-## Установка с GitHub
+## Установка через Composer
 
-Выполните команды из корня приложения Yii2. Репозиторий зависимостей ресурсов Yii2 и разрешение для плагина Composer задаются в корневом проекте. Если эти настройки уже есть, используйте их.
+Пакет доступен на [Packagist](https://packagist.org/packages/ktulchu/yii2-temporal-analytics). Выполните из корня настроенного приложения Yii2:
+
+```sh
+composer require ktulchu/yii2-temporal-analytics
+```
+
+Если в корневом проекте ещё не настроены зависимости ресурсов Yii2 и разрешение для плагина Composer, предварительно выполните:
 
 ```sh
 composer config repositories.asset-packagist composer https://asset-packagist.org
 composer config allow-plugins.yiisoft/yii2-composer true
-composer config repositories.temporal-analytics git https://github.com/Ktulchu/analitics.git
-composer require ktulchu/yii2-temporal-analytics:1.1.0
 ```
 
 ## Запуск примеров
